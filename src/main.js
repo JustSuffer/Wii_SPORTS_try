@@ -125,8 +125,8 @@ class WiiSportsApp {
       this.openHomeModal();
     });
 
-    // Handle Phone Buttons (Home & Pointer Click via A)
-    this.motionEngine.onButtonChange = (btn, pressed) => {
+    // Permanent Global Button Listener (Never overwritten)
+    this.motionEngine.addButtonListener((btn, pressed) => {
       if (!pressed) return;
 
       if (btn === 'home') {
@@ -134,9 +134,22 @@ class WiiSportsApp {
           this.toggleHomeModal();
         }
       } else if (btn === 'A') {
-        this.handlePointerClick();
+        if (this.isHomeOpen) {
+          // If Home Modal is open and user presses A, confirm exit to Main Menu!
+          this.soundManager.playMenuSelect();
+          this.closeHomeModal();
+          this.switchMode('menu');
+        } else {
+          this.handlePointerClick();
+        }
+      } else if (btn === 'B') {
+        if (this.isHomeOpen) {
+          // If Home Modal is open and user presses B, cancel and resume game
+          this.soundManager.playMenuHover();
+          this.closeHomeModal();
+        }
       }
-    };
+    });
   }
 
   toggleHomeModal() {

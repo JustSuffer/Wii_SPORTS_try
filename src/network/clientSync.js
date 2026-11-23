@@ -254,10 +254,7 @@ export class ClientSync {
       // Stream directly into motion engine
       this.motionEngine.processPacket(msg);
     } else if (msg.type === 'button') {
-      this.motionEngine.buttons[msg.button] = msg.pressed;
-      if (this.motionEngine.onButtonChange) {
-        this.motionEngine.onButtonChange(msg.button, msg.pressed);
-      }
+      this.motionEngine.setButton(msg.button, msg.pressed);
     } else if (msg.type === 'recenter') {
       this.motionEngine.recenter(msg.pitch, msg.yaw);
     }

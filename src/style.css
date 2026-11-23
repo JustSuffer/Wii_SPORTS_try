@@ -782,3 +782,279 @@ html, body {
   z-index: 999;
   transition: width 0.1s, height 0.1s;
 }
+
+/* ========================================================
+   WII SPORTS RESORT - FOR HONOR 3-DIRECTION SWORD DUEL UI
+   ======================================================== */
+
+.sword-duel-hud {
+  position: fixed;
+  top: 68px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 28px;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.fighter-card {
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 12px 18px;
+  width: 280px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.fighter-card.player {
+  border-left: 5px solid #00d2d3;
+}
+
+.fighter-card.opponent {
+  border-right: 5px solid #ff4757;
+  text-align: right;
+}
+
+.fighter-name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.fighter-card.player .fighter-name-row {
+  color: #00d2d3;
+}
+
+.fighter-card.opponent .fighter-name-row {
+  color: #ff4757;
+  flex-direction: row-reverse;
+}
+
+.meter-wrapper {
+  margin-top: 6px;
+}
+
+.meter-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+
+.fighter-card.opponent .meter-label-row {
+  flex-direction: row-reverse;
+}
+
+.bar-track {
+  width: 100%;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bar-fill.hp-player {
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+}
+
+.bar-fill.hp-opponent {
+  background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+}
+
+.bar-fill.guard-player {
+  background: linear-gradient(90deg, #00d2d3 0%, #0984e3 100%);
+  box-shadow: 0 0 10px rgba(0, 210, 211, 0.5);
+}
+
+.bar-fill.guard-opponent {
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+}
+
+.bar-fill.exhausted {
+  background: #64748b !important;
+  box-shadow: none !important;
+}
+
+.duel-center-info {
+  text-align: center;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 10px 24px;
+}
+
+.duel-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #94a3b8;
+}
+
+.duel-round {
+  font-size: 22px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+/* For Honor 3-Way Triangular Guard Reticle */
+.for-honor-reticle {
+  position: fixed;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 170px;
+  height: 170px;
+  pointer-events: none;
+  z-index: 110;
+}
+
+.reticle-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.guard-wedge {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.7);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  transition: all 0.12s ease-out;
+  color: #94a3b8;
+  font-weight: 800;
+  font-size: 11px;
+}
+
+.guard-wedge .wedge-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* Top Stance */
+.guard-wedge.top {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Left Stance */
+.guard-wedge.left {
+  bottom: 12px;
+  left: 0;
+}
+
+/* Right Stance */
+.guard-wedge.right {
+  bottom: 12px;
+  right: 0;
+}
+
+/* Player Active Guard (Glowing Cyan) */
+.guard-wedge.player-active {
+  border-color: #00d2d3;
+  background: rgba(0, 210, 211, 0.25);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(0, 210, 211, 0.8), inset 0 0 12px rgba(0, 210, 211, 0.4);
+  transform: scale(1.1);
+}
+.guard-wedge.top.player-active {
+  transform: translateX(-50%) scale(1.1);
+}
+
+/* Player Blocking ([B] Held) */
+.guard-wedge.player-blocking {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.45);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 1), inset 0 0 16px rgba(56, 189, 248, 0.6);
+  transform: scale(1.18);
+}
+.guard-wedge.top.player-blocking {
+  transform: translateX(-50%) scale(1.18);
+}
+
+/* Enemy Incoming Attack (Pulsing Red Alert) */
+.guard-wedge.enemy-attack {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.4) !important;
+  color: #fff !important;
+  animation: dangerPulse 0.35s infinite alternate;
+  box-shadow: 0 0 30px #ef4444, inset 0 0 15px #ef4444;
+}
+
+/* Parry Timing Window Flash (Bright Gold/White Spark) */
+.guard-wedge.parry-timing {
+  border-color: #fbbf24 !important;
+  background: rgba(251, 191, 36, 0.65) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 45px #fbbf24, 0 0 20px #ffffff, inset 0 0 20px #ffffff !important;
+  animation: parrySpark 0.15s infinite alternate;
+}
+
+@keyframes dangerPulse {
+  0% { transform: scale(1.1); box-shadow: 0 0 15px #ef4444; }
+  100% { transform: scale(1.28); box-shadow: 0 0 38px #ef4444; }
+}
+
+@keyframes parrySpark {
+  0% { transform: scale(1.22); }
+  100% { transform: scale(1.36); }
+}
+
+/* Fullscreen Impact Flash */
+.duel-flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 130;
+  transition: opacity 0.08s ease-out;
+}
+
+.duel-flash-overlay.hit {
+  background: rgba(239, 68, 68, 0.4);
+  opacity: 1;
+}
+
+.duel-flash-overlay.parry {
+  background: rgba(56, 189, 248, 0.35);
+  opacity: 1;
+}

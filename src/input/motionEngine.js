@@ -47,8 +47,43 @@ export class MotionEngine {
     this.onBowlingRelease = null;
     this.onButtonChange = null;
     this.onPointerMove = null;
+    this.buttonListeners = [];
 
     this.buttons = {};
+  }
+
+  addButtonListener(cb) {
+    if (!this.buttonListeners.includes(cb)) {
+      this.buttonListeners.push(cb);
+    }
+  }
+
+  removeButtonListener(cb) {
+    this.buttonListeners = this.buttonListeners.filter((l) => l !== cb);
+  }
+
+  setButton(key, val) {
+    if (this.buttons[key] !== val) {
+      this.buttons[key] = val;
+      this.dispatchButtonChange(key, val);
+    }
+  }
+
+  dispatchButtonChange(key, val) {
+    if (this.onButtonChange) {
+      try {
+        this.onButtonChange(key, val);
+      } catch (err) {
+        console.error('onButtonChange handler error:', err);
+      }
+    }
+    for (const listener of this.buttonListeners) {
+      try {
+        listener(key, val);
+      } catch (err) {
+        console.error('buttonListener error:', err);
+      }
+    }
   }
 
   setSensitivity(mode) {
@@ -259,12 +294,7 @@ export class MotionEngine {
 
   updateButtons(newButtons) {
     for (const [key, val] of Object.entries(newButtons)) {
-      if (this.buttons[key] !== val) {
-        this.buttons[key] = val;
-        if (this.onButtonChange) {
-          this.onButtonChange(key, val);
-        }
-      }
+      this.setButton(key, val);
     }
   }
 }
