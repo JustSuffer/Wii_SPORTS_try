@@ -73,7 +73,7 @@ export class MenuHub {
             <span class="card-name">Basket (3 Sayı)</span>
           </div>
 
-          <div class="resort-card" data-game="tennis">
+          <div class="resort-card" data-game="table_tennis">
             <div class="card-thumb" style="background: linear-gradient(135deg, #ffeaa7, #fdcb6e);">🏓</div>
             <span class="card-name">Tennis de table</span>
           </div>
@@ -105,9 +105,9 @@ export class MenuHub {
             <span class="card-name">Cyclisme</span>
           </div>
 
-          <div class="resort-card" data-game="lab">
-            <div class="card-thumb" style="background: linear-gradient(135deg, #fd79a8, #e84393);">🕹️</div>
-            <span class="card-name">Kumanda Lab</span>
+          <div class="resort-card" data-game="air_sports">
+            <div class="card-thumb" style="background: linear-gradient(135deg, #fd79a8, #e84393);">🛩️</div>
+            <span class="card-name">Jeux aériens (Uçak)</span>
           </div>
         </div>
 

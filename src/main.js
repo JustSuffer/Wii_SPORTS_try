@@ -9,6 +9,14 @@ import { TennisGame } from './games/tennis/tennisGame.js';
 import { ControllerLab } from './games/controllerLab/labGame.js';
 import { BasketballGame } from './games/basketball/basketballGame.js';
 import { SwordGame } from './games/swordplay/swordGame.js';
+import { FrisbeeGame } from './games/frisbee/frisbeeGame.js';
+import { ArcheryGame } from './games/archery/archeryGame.js';
+import { TableTennisGame } from './games/tableTennis/tableTennisGame.js';
+import { GolfGame } from './games/golf/golfGame.js';
+import { WakeboardGame } from './games/wakeboard/wakeboardGame.js';
+import { CanoeGame } from './games/canoe/canoeGame.js';
+import { CyclingGame } from './games/cycling/cyclingGame.js';
+import { AirSportsGame } from './games/airSports/airSportsGame.js';
 
 class WiiSportsApp {
   constructor() {
@@ -291,14 +299,6 @@ class WiiSportsApp {
           this.soundManager,
           this.motionEngine
         );
-      } else if (mode === 'lab') {
-        this.environment.setVisible(true);
-        this.modeInstance = new ControllerLab(
-          this.scene,
-          this.camera,
-          this.soundManager,
-          this.motionEngine
-        );
       } else if (mode === 'basketball') {
         this.environment.setVisible(true);
         this.modeInstance = new BasketballGame(
@@ -315,10 +315,74 @@ class WiiSportsApp {
           this.soundManager,
           this.motionEngine
         );
-      } else {
-        // Fallback for demo sports
+      } else if (mode === 'frisbee') {
         this.environment.setVisible(true);
-        this.modeInstance = new TennisGame(
+        this.modeInstance = new FrisbeeGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'archery') {
+        this.environment.setVisible(true);
+        this.modeInstance = new ArcheryGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'table_tennis') {
+        this.environment.setVisible(true);
+        this.modeInstance = new TableTennisGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'golf') {
+        this.environment.setVisible(true);
+        this.modeInstance = new GolfGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'wakeboard') {
+        this.environment.setVisible(true);
+        this.modeInstance = new WakeboardGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'canoe') {
+        this.environment.setVisible(true);
+        this.modeInstance = new CanoeGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'cycling') {
+        this.environment.setVisible(true);
+        this.modeInstance = new CyclingGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else if (mode === 'air_sports' || mode === 'lab') {
+        this.environment.setVisible(true);
+        this.modeInstance = new AirSportsGame(
+          this.scene,
+          this.camera,
+          this.soundManager,
+          this.motionEngine
+        );
+      } else {
+        // Fallback
+        this.environment.setVisible(true);
+        this.modeInstance = new ControllerLab(
           this.scene,
           this.camera,
           this.soundManager,
