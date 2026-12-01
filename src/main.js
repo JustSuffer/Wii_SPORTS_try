@@ -262,6 +262,17 @@ class WiiSportsApp {
       this.modeInstance = null;
     }
 
+    // Reset transient callbacks & camera state
+    this.motionEngine.onSwing = null;
+    this.motionEngine.onBowlingRelease = null;
+    this.isPaused = false;
+    this.isHomeOpen = false;
+    if (this.homeModal) this.homeModal.classList.remove('active');
+
+    this.camera.rotation.set(0, 0, 0);
+    this.camera.position.set(0, 1.8, 4.5);
+    this.camera.lookAt(0, 1.3, 0);
+
     this.currentMode = mode;
 
     if (mode === 'menu') {
@@ -316,7 +327,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'frisbee') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(true, false);
         this.modeInstance = new FrisbeeGame(
           this.scene,
           this.camera,
@@ -324,7 +335,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'archery') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(true, false);
         this.modeInstance = new ArcheryGame(
           this.scene,
           this.camera,
@@ -340,7 +351,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'golf') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(true, false);
         this.modeInstance = new GolfGame(
           this.scene,
           this.camera,
@@ -348,7 +359,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'wakeboard') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(false, false);
         this.modeInstance = new WakeboardGame(
           this.scene,
           this.camera,
@@ -356,7 +367,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'canoe') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(false, false);
         this.modeInstance = new CanoeGame(
           this.scene,
           this.camera,
@@ -364,7 +375,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'cycling') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(true, false);
         this.modeInstance = new CyclingGame(
           this.scene,
           this.camera,
@@ -372,7 +383,7 @@ class WiiSportsApp {
           this.motionEngine
         );
       } else if (mode === 'air_sports' || mode === 'lab') {
-        this.environment.setVisible(true);
+        this.environment.setOceanAndIslandsVisible(false, false);
         this.modeInstance = new AirSportsGame(
           this.scene,
           this.camera,

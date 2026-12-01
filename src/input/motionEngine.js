@@ -12,6 +12,8 @@ export class MotionEngine {
   constructor() {
     this.currentQuaternion = new THREE.Quaternion();
     this.euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.currentOrientation = { alpha: 0, beta: 0, gamma: 0, rawBeta: 0 };
+    this.hasSensorData = false;
 
     // Butter-smooth dynamic pointer tracking
     this.pointerX = 0.5;
@@ -117,6 +119,7 @@ export class MotionEngine {
 
     // 1. Process 3D Orientation & Dynamic Air-Mouse Pointer
     if (orient) {
+      this.hasSensorData = true;
       const alpha = Number(orient.alpha || 0); // Yaw (0..360)
       const beta = Number(orient.beta || 0);   // Pitch (-180..180)
       const gamma = Number(orient.gamma || 0); // Roll (-90..90)
@@ -126,6 +129,18 @@ export class MotionEngine {
         this.calibratedPitch = beta;
         this.calibratedYaw = alpha;
       }
+
+      // Compute calibrated diffs
+      let diffYaw = alpha - (this.calibratedYaw || 0);
+      if (diffYaw > 180) diffYaw -= 360;
+      if (diffYaw < -180) diffYaw += 360;
+      const diffPitch = beta - (this.calibratedPitch || 0);
+
+      // Expose calibrated orientation to all sports games
+      this.currentOrientation.alpha = diffYaw;
+      this.currentOrientation.beta = diffPitch;
+      this.currentOrientation.gamma = gamma;
+      this.currentOrientation.rawBeta = beta;
 
       // Convert to Three.js orientation for 3D Wiimote
       const radAlpha = THREE.MathUtils.degToRad(alpha - (this.calibratedYaw || 0));
@@ -139,16 +154,11 @@ export class MotionEngine {
       // X-AXIS (SOL / SAĞ):
       // On iOS Safari, rotating the phone to the RIGHT decreases compass alpha
       // Therefore, minus diffYaw moves the cursor to the RIGHT.
-      let diffYaw = alpha - (this.calibratedYaw || 0);
-      if (diffYaw > 180) diffYaw -= 360;
-      if (diffYaw < -180) diffYaw += 360;
-
       const rawTargetX = 0.5 - (diffYaw / this.yawSpan) * this.sensitivityScale * 0.5;
 
       // Y-AXIS (YUKARI / AŞAĞI):
       // Tilting top of phone UP increases beta.
       // In screen coords, top is Y=0, so positive diffPitch decreases targetY (moves UP).
-      const diffPitch = beta - (this.calibratedPitch || 0);
       const rawTargetY = 0.5 - (diffPitch / this.pitchSpan) * this.sensitivityScale * 0.5;
 
       const clampedX = THREE.MathUtils.clamp(rawTargetX, 0.01, 0.99);

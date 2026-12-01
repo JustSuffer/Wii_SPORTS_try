@@ -851,8 +851,8 @@ export class SwordGame {
       this.updateHUD();
     }
 
-    // 2. Continuous Orientation Stance Update (Tilting phone left/right/up)
-    if (this.motionEngine && this.motionEngine.currentOrientation) {
+    // 2. Continuous Orientation Stance Update (Only when phone sensors are actively streaming)
+    if (this.motionEngine && this.motionEngine.hasSensorData && this.motionEngine.currentOrientation) {
       const gamma = this.motionEngine.currentOrientation.gamma || 0;
       if (gamma < -18) {
         this.setPlayerStance('left');

@@ -32,8 +32,8 @@ export class WakeboardGame {
   }
 
   buildOceanWakeEnvironment() {
-    // Endless churning ocean
-    const waterGeo = new THREE.PlaneGeometry(80, 160);
+    // Vast ocean extending to fog horizon (No cut-off edge!)
+    const waterGeo = new THREE.PlaneGeometry(1400, 1400);
     const waterMat = new THREE.MeshStandardMaterial({
       color: 0x00a8ff,
       roughness: 0.15,
@@ -41,11 +41,11 @@ export class WakeboardGame {
     });
     this.ocean = new THREE.Mesh(waterGeo, waterMat);
     this.ocean.rotation.x = -Math.PI / 2;
-    this.ocean.position.set(0, -0.05, -30);
+    this.ocean.position.set(0, -0.05, -200);
     this.group.add(this.ocean);
 
     // Two churning white foam wake waves behind boat
-    const wakeGeo = new THREE.PlaneGeometry(1.6, 60);
+    const wakeGeo = new THREE.PlaneGeometry(1.6, 65);
     const wakeMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -54,23 +54,47 @@ export class WakeboardGame {
 
     this.wakeLeft = new THREE.Mesh(wakeGeo, wakeMat);
     this.wakeLeft.rotation.x = -Math.PI / 2;
-    this.wakeLeft.position.set(-1.8, 0.01, -25);
+    this.wakeLeft.position.set(-1.8, 0.01, -18);
     this.group.add(this.wakeLeft);
 
     this.wakeRight = new THREE.Mesh(wakeGeo, wakeMat);
     this.wakeRight.rotation.x = -Math.PI / 2;
-    this.wakeRight.position.set(1.8, 0.01, -25);
+    this.wakeRight.position.set(1.8, 0.01, -18);
     this.group.add(this.wakeRight);
 
-    // Speed boat in distance
-    this.boatGroup = new THREE.Group();
-    this.boatGroup.position.set(0, 0.2, -18);
+    // Scrolling speed markers on the water so you feel the blazing velocity
+    this.waterStreaks = [];
+    const streakGeo = new THREE.PlaneGeometry(0.18, 4.5);
+    const streakMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.45,
+    });
+    for (let i = 0; i < 18; i++) {
+      const streak = new THREE.Mesh(streakGeo, streakMat);
+      streak.rotation.x = -Math.PI / 2;
+      streak.position.set((Math.random() - 0.5) * 24, 0.01, -Math.random() * 80);
+      this.group.add(streak);
+      this.waterStreaks.push(streak);
+    }
 
-    const hullGeo = new THREE.ConeGeometry(1.4, 4.5, 6);
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd63031 });
+    // Speed boat ahead pulling the player (pointing -Z!)
+    this.boatGroup = new THREE.Group();
+    this.boatGroup.position.set(0, 0.25, -18);
+
+    const hullGeo = new THREE.ConeGeometry(1.4, 4.8, 8);
+    hullGeo.scale(1.1, 1.0, 0.45);
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xd63031, roughness: 0.3 });
     const hull = new THREE.Mesh(hullGeo, hullMat);
-    hull.rotation.x = Math.PI / 2;
+    hull.rotation.x = -Math.PI / 2; // Pointed bow faces forward (-Z)
     this.boatGroup.add(hull);
+
+    // White windshield & cabin
+    const cabinGeo = new THREE.BoxGeometry(1.2, 0.55, 1.4);
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+    const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+    cabin.position.set(0, 0.45, 0.4);
+    this.boatGroup.add(cabin);
 
     this.group.add(this.boatGroup);
   }
@@ -159,7 +183,9 @@ export class WakeboardGame {
       }
     };
 
+    this.keysDown = {};
     this.keyHandler = (e) => {
+      this.keysDown[e.code] = true;
       if (e.code === 'Space' || e.code === 'KeyB') {
         e.preventDefault();
         if (!this.isInAir) {
@@ -167,14 +193,11 @@ export class WakeboardGame {
         }
       } else if (e.code === 'KeyA') {
         this.isStickingLanding = true;
-      } else if (e.code === 'ArrowLeft') {
-        this.boardX -= 0.25;
-      } else if (e.code === 'ArrowRight') {
-        this.boardX += 0.25;
       }
     };
 
     this.keyUpHandler = (e) => {
+      this.keysDown[e.code] = false;
       if (e.code === 'KeyA') {
         this.isStickingLanding = false;
       }
@@ -208,16 +231,32 @@ export class WakeboardGame {
   }
 
   update(delta, time) {
+    // Scroll water speed streaks backwards
+    if (this.waterStreaks) {
+      this.waterStreaks.forEach((s) => {
+        s.position.z += 22 * delta;
+        if (s.position.z > 5) {
+          s.position.z = -75;
+          s.position.x = (Math.random() - 0.5) * 24;
+        }
+      });
+    }
+
     // Boat bobbing on waves
     if (this.boatGroup) {
-      this.boatGroup.position.y = 0.2 + Math.sin(time * 5) * 0.08;
+      this.boatGroup.position.y = 0.25 + Math.sin(time * 5) * 0.08;
       this.boatGroup.rotation.z = Math.sin(time * 3) * 0.05;
     }
 
-    // 1. Carving Left/Right from Phone Tilt
-    if (this.motionEngine && this.motionEngine.currentOrientation && !this.isInAir) {
-      const gamma = this.motionEngine.currentOrientation.gamma || 0;
-      this.boardX = THREE.MathUtils.lerp(this.boardX, (gamma / 35) * 3.2, delta * 8);
+    // 1. Carving Left/Right from Phone Tilt OR PC Keyboard
+    if (!this.isInAir) {
+      if (this.motionEngine && this.motionEngine.hasSensorData && this.motionEngine.currentOrientation) {
+        const gamma = this.motionEngine.currentOrientation.gamma || 0;
+        this.boardX = THREE.MathUtils.lerp(this.boardX, (gamma / 35) * 3.2, delta * 8);
+      } else if (this.keysDown) {
+        if (this.keysDown['ArrowLeft']) this.boardX -= delta * 4.5;
+        if (this.keysDown['ArrowRight']) this.boardX += delta * 4.5;
+      }
     }
     this.boardX = THREE.MathUtils.clamp(this.boardX, -3.2, 3.2);
 
@@ -228,11 +267,11 @@ export class WakeboardGame {
       this.rigGroup.position.y += this.airVelY * delta;
 
       // Spin rotation in mid air
-      if (this.motionEngine && this.motionEngine.currentOrientation) {
+      if (this.motionEngine && this.motionEngine.hasSensorData && this.motionEngine.currentOrientation) {
         const yawRate = (this.motionEngine.currentOrientation.gamma || 0) * 0.15;
         this.trickRotation += yawRate * delta * 12;
       } else {
-        this.trickRotation += delta * 6; // Auto spin on PC
+        this.trickRotation += delta * 7.5; // Smooth spin on PC
       }
 
       this.rigGroup.rotation.y = this.trickRotation;
@@ -249,6 +288,16 @@ export class WakeboardGame {
       const waterBob = Math.sin(time * 8) * 0.04;
       this.rigGroup.position.set(this.boardX, waterBob, 0);
       this.rigGroup.rotation.z = (this.boardX / 3.2) * -0.25;
+    }
+
+    // Update dynamic Tow Rope vertices from Boat Stern to Player Handlebar!
+    if (this.ropeLine && this.handleBar) {
+      const handleWorld = new THREE.Vector3();
+      this.handleBar.getWorldPosition(handleWorld);
+      const posAttr = this.ropeLine.geometry.attributes.position;
+      posAttr.setXYZ(0, 0, this.boatGroup ? this.boatGroup.position.y + 0.35 : 0.6, -15.6);
+      posAttr.setXYZ(1, handleWorld.x, handleWorld.y, handleWorld.z);
+      posAttr.needsUpdate = true;
     }
 
     // Camera POV

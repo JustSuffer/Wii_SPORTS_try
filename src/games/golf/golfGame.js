@@ -140,6 +140,13 @@ export class GolfGame {
     this.ball.position.copy(this.ballPos);
     this.ball.castShadow = true;
     this.group.add(this.ball);
+
+    // Dotted Aim Guide Line on the ground
+    const aimPts = [new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0, 0.06, -12)];
+    const aimGeo = new THREE.BufferGeometry().setFromPoints(aimPts);
+    const aimMat = new THREE.LineBasicMaterial({ color: 0xf1c40f, transparent: true, opacity: 0.85 });
+    this.aimLine = new THREE.Line(aimGeo, aimMat);
+    this.group.add(this.aimLine);
   }
 
   initHUD() {
@@ -172,13 +179,15 @@ export class GolfGame {
     this.btnListener = (btn, pressed) => {
       if (btn === 'B') {
         this.isAddressing = pressed;
-        if (pressed && !this.isBallInFlight) {
+        if (pressed && !this.isBallInFlight && !this.isBallRolling) {
           this.soundManager.playMenuHover();
         }
-      } else if (btn === 'left') {
-        this.aimAngle += 0.05;
-      } else if (btn === 'right') {
-        this.aimAngle -= 0.05;
+      } else if (btn === 'A') {
+        this.isInspectingGreen = pressed;
+      } else if (btn === 'left' && pressed) {
+        this.aimAngle += 0.06;
+      } else if (btn === 'right' && pressed) {
+        this.aimAngle -= 0.06;
       }
     };
     this.motionEngine.addButtonListener(this.btnListener);
@@ -192,21 +201,25 @@ export class GolfGame {
     this.keyHandler = (e) => {
       if (e.code === 'KeyB') {
         this.isAddressing = true;
+      } else if (e.code === 'KeyG') {
+        this.isInspectingGreen = true;
       } else if (e.code === 'Space') {
         e.preventDefault();
         if (!this.isBallInFlight && !this.isBallRolling) {
           this.executeGolfDrive(0.85);
         }
       } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-        this.aimAngle += 0.04;
+        this.aimAngle += 0.05;
       } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-        this.aimAngle -= 0.04;
+        this.aimAngle -= 0.05;
       }
     };
 
     this.keyUpHandler = (e) => {
       if (e.code === 'KeyB') {
         this.isAddressing = false;
+      } else if (e.code === 'KeyG') {
+        this.isInspectingGreen = false;
       }
     };
 
@@ -216,33 +229,64 @@ export class GolfGame {
 
   executeGolfDrive(power) {
     this.isAddressing = false;
-    this.isBallInFlight = true;
-    this.strokeCount++;
 
     const orient = this.motionEngine.currentOrientation || { gamma: 0 };
-    const sliceAngle = (orient.gamma || 0) * 0.02;
+    const sliceAngle = this.motionEngine.hasSensorData ? (orient.gamma || 0) * 0.015 : 0;
 
-    this.soundManager.playTennisHit(1.6); // Crisp driver contact sound
+    this.strokeCount++;
+    this.soundManager.playTennisHit(1.6);
 
     if (window.serverClient) {
       window.serverClient.sendToController({ type: 'sound', name: 'tennis_hit' });
       window.serverClient.sendToController({ type: 'rumble', duration: [40, 30, 80] });
     }
 
-    // Launch speed (up to 55 m/s)
-    const speed = 36 + power * 22;
-    const launchAngle = 0.42; // ~24 deg launch
+    const distToCup = this.ballPos.distanceTo(this.cupPos);
 
-    this.ballVel.set(
-      Math.sin(this.aimAngle + sliceAngle) * speed * Math.cos(launchAngle),
-      speed * Math.sin(launchAngle),
-      -Math.cos(this.aimAngle + sliceAngle) * speed * Math.cos(launchAngle)
-    );
+    if (distToCup <= 16) {
+      // Putting mode on/near Green! Ball rolls along grass instead of flying over the pin
+      this.isBallRolling = true;
+      const puttSpeed = Math.min(14, Math.max(3.5, distToCup * 0.85 * power));
+      this.ballVel.set(
+        Math.sin(this.aimAngle + sliceAngle) * puttSpeed,
+        0,
+        -Math.cos(this.aimAngle + sliceAngle) * puttSpeed
+      );
+    } else {
+      // Full Iron / Driver shot! Scale range nicely to distance
+      this.isBallInFlight = true;
+      const targetSpeed = Math.min(42, Math.max(16, Math.sqrt(distToCup * 11.5) * (0.75 + power * 0.35)));
+      const launchAngle = 0.44; // ~25 deg
+
+      this.ballVel.set(
+        Math.sin(this.aimAngle + sliceAngle) * targetSpeed * Math.cos(launchAngle),
+        targetSpeed * Math.sin(launchAngle),
+        -Math.cos(this.aimAngle + sliceAngle) * targetSpeed * Math.cos(launchAngle)
+      );
+    }
 
     this.updateHUD();
   }
 
   update(delta, time) {
+    // Update visible aim line from ball
+    if (this.aimLine) {
+      const showAim = !this.isBallInFlight && !this.isBallRolling && !this.isHoleCompleted;
+      this.aimLine.visible = showAim;
+      if (showAim) {
+        const pos = this.aimLine.geometry.attributes.position;
+        const lineLen = Math.min(18, this.ballPos.distanceTo(this.cupPos));
+        pos.setXYZ(0, this.ballPos.x, 0.06, this.ballPos.z);
+        pos.setXYZ(
+          1,
+          this.ballPos.x + Math.sin(this.aimAngle) * lineLen,
+          0.06,
+          this.ballPos.z - Math.cos(this.aimAngle) * lineLen
+        );
+        pos.needsUpdate = true;
+      }
+    }
+
     // 1. Ball in Flight Physics
     if (this.isBallInFlight) {
       this.ballVel.y -= 9.8 * delta; // Gravity
@@ -255,23 +299,35 @@ export class GolfGame {
         this.isBallInFlight = false;
         this.isBallRolling = true;
 
-        // Ground bounce
-        this.ballVel.y = Math.abs(this.ballVel.y) * 0.35;
-        this.ballVel.x *= 0.6;
-        this.ballVel.z *= 0.6;
+        this.ballVel.y = 0;
+        this.ballVel.x *= 0.55;
+        this.ballVel.z *= 0.55;
         this.soundManager.playTennisHit(0.6);
       }
     } else if (this.isBallRolling) {
-      // Ground rolling friction
+      // Ground rolling friction (Heavy drag in Sand Bunker!)
       this.ballPos.addScaledVector(this.ballVel, delta);
       this.ball.position.copy(this.ballPos);
 
-      this.ballVel.x *= Math.pow(0.85, delta * 60);
-      this.ballVel.z *= Math.pow(0.85, delta * 60);
+      const inBunker = Math.hypot(this.ballPos.x - -8.5, this.ballPos.z - -125) < 6.5;
+      const friction = inBunker ? 0.55 : 0.90;
+      this.ballVel.x *= Math.pow(friction, delta * 60);
+      this.ballVel.z *= Math.pow(friction, delta * 60);
+
+      // Keep inside course boundaries
+      if (Math.abs(this.ballPos.x) > 55 || this.ballPos.z < -180 || this.ballPos.z > 25) {
+        this.ballVel.set(0, 0, 0);
+        this.isBallRolling = false;
+        this.ballPos.set(0, 0.065, -20);
+        this.ball.position.copy(this.ballPos);
+        this.showCelebrationBanner('⚠️ OUT OF BOUNDS! (+1 CEZA)', '#ef4444');
+        this.checkLieOutcome();
+        return;
+      }
 
       // Check if sunk into cup
       const distToCup = this.ballPos.distanceTo(this.cupPos);
-      if (distToCup <= 0.35 && this.ballVel.length() < 3.5) {
+      if (distToCup <= 0.45 && this.ballVel.length() < 5.0) {
         this.onBallSunk();
         return;
       }
@@ -284,29 +340,43 @@ export class GolfGame {
     } else {
       // First-person address pose
       if (this.isAddressing) {
-        this.clubRig.position.lerp(new THREE.Vector3(0, 0.38, 0.08), delta * 12);
+        this.clubRig.position.lerp(
+          new THREE.Vector3(this.ballPos.x, 0.38, this.ballPos.z + 0.08),
+          delta * 12
+        );
         this.clubMesh.rotation.z = Math.sin(time * 2) * 0.04;
       } else {
         const breathe = Math.sin(time * 3) * 0.01;
         this.clubRig.position.lerp(
-          new THREE.Vector3(this.clubBasePos.x, this.clubBasePos.y + breathe, this.clubBasePos.z),
+          new THREE.Vector3(
+            this.ballPos.x + this.clubBasePos.x,
+            this.clubBasePos.y + breathe,
+            this.ballPos.z + this.clubBasePos.z
+          ),
           delta * 8
         );
       }
     }
 
-    // 2. Camera Positioning
+    // 2. Camera Positioning (Follow aimAngle & inspect green with [A])
     let targetCamPos = new THREE.Vector3(0, 1.6, 0.8);
     let targetLook = new THREE.Vector3(0, 0.2, -145);
 
     if (this.isBallInFlight || this.isBallRolling) {
-      // Dynamic follow cam tracking ball
-      targetCamPos.set(this.ballPos.x * 0.3, 2.5, this.ballPos.z + 6.5);
+      targetCamPos.set(this.ballPos.x * 0.4, 2.5, this.ballPos.z + 6.5);
       targetLook.copy(this.ballPos);
+    } else if (this.isInspectingGreen) {
+      targetCamPos.set(0, 7.5, this.cupPos.z + 18);
+      targetLook.copy(this.cupPos);
     } else {
-      // First-person address looking down at ball and hole
-      targetCamPos.set(this.ballPos.x, 1.65, this.ballPos.z + 0.9);
-      targetLook.set(this.ballPos.x, 0.05, this.ballPos.z - 15);
+      const lookX = this.ballPos.x + Math.sin(this.aimAngle) * 20;
+      const lookZ = this.ballPos.z - Math.cos(this.aimAngle) * 20;
+      targetCamPos.set(
+        this.ballPos.x - Math.sin(this.aimAngle) * 1.1,
+        1.65,
+        this.ballPos.z + Math.cos(this.aimAngle) * 1.1
+      );
+      targetLook.set(lookX, 0.15, lookZ);
     }
 
     this.camera.position.lerp(targetCamPos, delta * 6);

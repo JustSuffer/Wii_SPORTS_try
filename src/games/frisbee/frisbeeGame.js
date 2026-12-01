@@ -237,6 +237,10 @@ export class FrisbeeGame {
 
   bindControls() {
     this.btnListener = (btn, pressed) => {
+      if (this.isGameOver && pressed && (btn === 'A' || btn === 'B')) {
+        this.resetGame();
+        return;
+      }
       if (btn === 'B') {
         if (pressed && !this.isFlying) {
           this.isCocked = true;
@@ -258,6 +262,11 @@ export class FrisbeeGame {
     };
 
     this.keyHandler = (e) => {
+      if (this.isGameOver && e.code === 'Space') {
+        e.preventDefault();
+        this.resetGame();
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (!this.isFlying) {
@@ -292,6 +301,10 @@ export class FrisbeeGame {
     const rollAngle = (orient.gamma || 0) * (Math.PI / 180);
 
     this.discPos.set(0.15, 1.35, -0.6);
+    // Detach hand from flight and align discRig to world origin during flight
+    this.hand.visible = false;
+    this.discRig.position.set(0, 0, 0);
+    this.discRig.rotation.set(0, 0, 0);
     this.discMeshGroup.position.copy(this.discPos);
 
     // Initial forward speed: 22 - 38 m/s
@@ -430,8 +443,17 @@ export class FrisbeeGame {
     }, 2800);
   }
 
+  resetGame() {
+    this.score = 0;
+    this.round = 1;
+    this.isGameOver = false;
+    this.resetTurn();
+  }
+
   resetTurn() {
-    this.discPos.copy(this.discBasePos);
+    this.hand.visible = true;
+    this.discRig.position.copy(this.discBasePos);
+    this.discRig.rotation.set(0, 0, 0);
     this.discMeshGroup.position.set(0, 0, 0);
     this.discMeshGroup.rotation.set(0, 0, 0);
     this.isFlying = false;

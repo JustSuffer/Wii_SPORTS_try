@@ -157,7 +157,7 @@ export class MenuHub {
   }
 
   bindControls() {
-    this.motionEngine.onButtonChange = (btn, pressed) => {
+    this.btnListener = (btn, pressed) => {
       if (!pressed) return;
 
       const cols = 4;
@@ -188,6 +188,7 @@ export class MenuHub {
         }
       }
     };
+    this.motionEngine.addButtonListener(this.btnListener);
   }
 
   update(delta, time) {
@@ -199,6 +200,9 @@ export class MenuHub {
   }
 
   destroy() {
+    if (this.btnListener) {
+      this.motionEngine.removeButtonListener(this.btnListener);
+    }
     if (this.menuRoot) {
       this.menuRoot.style.display = 'none';
     }

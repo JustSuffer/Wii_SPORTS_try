@@ -217,11 +217,15 @@ export class ArcheryGame {
 
   bindControls() {
     this.btnListener = (btn, pressed) => {
+      if (this.isGameOver && pressed && (btn === 'A' || btn === 'B')) {
+        this.resetGame();
+        return;
+      }
       if (btn === 'A') {
         this.isAiming = pressed;
         this.updateReticleDisplay();
       } else if (btn === 'B') {
-        if (pressed && !this.isArrowFlying) {
+        if (pressed && !this.isArrowFlying && !this.isArrowStuck) {
           this.isDrawn = true;
           this.soundManager.playMenuHover();
         } else if (!pressed && this.isDrawn && !this.isArrowFlying) {
@@ -232,13 +236,20 @@ export class ArcheryGame {
     };
     this.motionEngine.addButtonListener(this.btnListener);
 
+    this.keysDown = {};
     this.keyHandler = (e) => {
+      this.keysDown[e.code] = true;
+      if (this.isGameOver && e.code === 'Space') {
+        e.preventDefault();
+        this.resetGame();
+        return;
+      }
       if (e.code === 'KeyA') {
         this.isAiming = true;
         this.updateReticleDisplay();
       } else if (e.code === 'KeyB' || e.code === 'Space') {
         e.preventDefault();
-        if (!this.isArrowFlying) {
+        if (!this.isArrowFlying && !this.isArrowStuck) {
           if (!this.isDrawn) {
             this.isDrawn = true;
           } else {
@@ -250,6 +261,7 @@ export class ArcheryGame {
     };
 
     this.keyUpHandler = (e) => {
+      this.keysDown[e.code] = false;
       if (e.code === 'KeyA') {
         this.isAiming = false;
         this.updateReticleDisplay();
@@ -301,12 +313,18 @@ export class ArcheryGame {
   }
 
   update(delta, time) {
-    // 1. Gyro Aiming from phone motion
-    if (this.motionEngine && this.motionEngine.currentOrientation) {
+    // 1. Gyro Aiming from phone motion OR PC arrow keys
+    if (this.motionEngine && this.motionEngine.hasSensorData && this.motionEngine.currentOrientation) {
       const orient = this.motionEngine.currentOrientation;
-      // Convert pitch and yaw into aim reticle offset
-      this.aimX = (orient.gamma || 0) * 0.035;
-      this.aimY = (orient.beta || 0) * 0.035;
+      this.aimX = THREE.MathUtils.clamp((orient.gamma || 0) * 0.035, -1.6, 1.6);
+      this.aimY = THREE.MathUtils.clamp((orient.beta || 0) * 0.035, -1.2, 1.2);
+    } else if (this.keysDown) {
+      if (this.keysDown['ArrowLeft']) this.aimX -= delta * 0.9;
+      if (this.keysDown['ArrowRight']) this.aimX += delta * 0.9;
+      if (this.keysDown['ArrowUp']) this.aimY += delta * 0.9;
+      if (this.keysDown['ArrowDown']) this.aimY -= delta * 0.9;
+      this.aimX = THREE.MathUtils.clamp(this.aimX, -1.6, 1.6);
+      this.aimY = THREE.MathUtils.clamp(this.aimY, -1.2, 1.2);
     }
 
     // Reticle position on screen
@@ -335,7 +353,7 @@ export class ArcheryGame {
       if (this.arrowPos.z <= -34.8) {
         this.onArrowHitTarget();
       }
-    } else {
+    } else if (!this.isArrowStuck) {
       // Pre-shot handling
       const breathe = Math.sin(time * 2.5) * 0.01;
       let bowTargetZ = -0.55;
@@ -356,6 +374,7 @@ export class ArcheryGame {
         1.25 + this.aimY * 0.2 + breathe,
         bowTargetZ + drawOffset
       );
+      this.arrowRig.rotation.set(0, 0, 0);
     }
 
     // 3. Camera POV & Zoom
@@ -365,9 +384,9 @@ export class ArcheryGame {
     if (this.isDrawn) {
       // Zoom in on target when drawn
       camTargetPos.set(0, 1.55, -0.6);
-    } else if (this.isArrowFlying) {
-      // Follow cam
-      camTargetPos.set(this.arrowPos.x * 0.3, 1.8, this.arrowPos.z + 4.5);
+    } else if (this.isArrowFlying || this.isArrowStuck) {
+      // Follow cam to target
+      camTargetPos.set(this.arrowPos.x * 0.3, 1.8, Math.min(-31, this.arrowPos.z + 4.5));
       camTargetLook.copy(this.arrowPos);
     }
 
@@ -377,6 +396,7 @@ export class ArcheryGame {
 
   onArrowHitTarget() {
     this.isArrowFlying = false;
+    this.isArrowStuck = true;
 
     // Calculate distance from center (0, 1.5, -35)
     const dx = this.arrowPos.x;
@@ -420,8 +440,16 @@ export class ArcheryGame {
     }, 2600);
   }
 
+  resetGame() {
+    this.score = 0;
+    this.arrowIndex = 1;
+    this.isGameOver = false;
+    this.resetTurn();
+  }
+
   resetTurn() {
     this.isArrowFlying = false;
+    this.isArrowStuck = false;
     this.isDrawn = false;
     this.windSpeed = (Math.random() * 4 - 2).toFixed(1);
     const windTxt = document.getElementById('archery-wind-txt');

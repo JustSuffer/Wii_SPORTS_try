@@ -194,6 +194,10 @@ export class TableTennisGame {
 
   bindControls() {
     this.btnListener = (btn, pressed) => {
+      if (this.isGameOver && pressed && (btn === 'A' || btn === 'B')) {
+        this.resetMatch();
+        return;
+      }
       if (btn === 'B' && pressed) {
         if (this.ballState === 'ready_serve' && this.server === 'player') {
           this.tossBallService();
@@ -208,7 +212,14 @@ export class TableTennisGame {
       this.attemptPlayerHit(swingData);
     };
 
+    this.keysDown = {};
     this.keyHandler = (e) => {
+      this.keysDown[e.code] = true;
+      if (this.isGameOver && e.code === 'Space') {
+        e.preventDefault();
+        this.resetMatch();
+        return;
+      }
       if (e.code === 'KeyB') {
         if (this.ballState === 'ready_serve' && this.server === 'player') {
           this.tossBallService();
@@ -222,6 +233,7 @@ export class TableTennisGame {
     };
 
     this.keyUpHandler = (e) => {
+      this.keysDown[e.code] = false;
       if (e.code === 'KeyA') {
         this.isSmashReady = false;
       }
@@ -233,7 +245,7 @@ export class TableTennisGame {
 
   tossBallService() {
     this.ballState = 'in_air_serve';
-    this.ballVel.set(0, 3.2, 0); // Gentle toss straight up
+    this.ballVel.set(0, 3.4, 0); // Gentle toss straight up
     this.soundManager.playMenuHover();
     const statusTxt = document.getElementById('tt-status-txt');
     if (statusTxt) statusTxt.innerText = 'ŞİMDİ VUR!';
@@ -242,23 +254,25 @@ export class TableTennisGame {
   attemptPlayerHit(swingData) {
     if (this.ballState !== 'in_air_serve' && this.ballState !== 'rally') return;
 
-    // Check ball proximity to paddle
+    // Responsive hitbox in front of paddle
     const distZ = Math.abs(this.ballPos.z - -0.85);
     const distX = Math.abs(this.ballPos.x - this.paddleRig.position.x);
 
-    if (distZ < 0.65 && distX < 0.75) {
+    if (distZ < 0.95 && distX < 0.95) {
       // SUCCESSFUL HIT!
       this.lastHitBy = 'player';
       this.ballState = 'rally';
       this.bounceCount = 0;
 
       const orient = this.motionEngine.currentOrientation || { gamma: 0, beta: 0 };
-      const isSmash = this.isSmashReady || (swingData.power || 0) > 0.8;
+      const isSmash = this.isSmashReady || (swingData.power || 0) > 0.82;
 
-      const speedZ = isSmash ? -14.5 : -10.0;
-      const angleX = (orient.gamma || 0) * 0.08 + (this.paddleRig.position.x - 0.2) * 2.5;
+      const speedZ = isSmash ? -9.8 : -7.2;
+      const velY = isSmash ? 1.15 : 1.65;
+      const angleX = (this.motionEngine.hasSensorData ? (orient.gamma || 0) * 0.05 : 0) +
+        (this.paddleRig.position.x - 0.15) * 1.8;
 
-      this.ballVel.set(angleX, 2.6, speedZ);
+      this.ballVel.set(THREE.MathUtils.clamp(angleX, -2.5, 2.5), velY, speedZ);
       this.soundManager.playTennisHit(isSmash ? 1.5 : 1.0);
 
       // Play hit animation
@@ -272,10 +286,10 @@ export class TableTennisGame {
   }
 
   update(delta, time) {
-    // 1. Paddle tracking: Hand follows phone tilt / pointer
-    if (this.motionEngine && this.motionEngine.currentOrientation) {
+    // 1. Paddle tracking: Follows phone tilt when streaming, OR auto-tracks ball subtly / arrow keys on PC
+    if (this.motionEngine && this.motionEngine.hasSensorData && this.motionEngine.currentOrientation) {
       const orient = this.motionEngine.currentOrientation;
-      const targetX = 0.2 + (orient.gamma || 0) * 0.02;
+      const targetX = 0.15 + (orient.gamma || 0) * 0.022;
       const targetY = 0.95 + (orient.beta || 0) * 0.015;
 
       this.paddleRig.position.x = THREE.MathUtils.lerp(this.paddleRig.position.x, targetX, delta * 14);
@@ -283,32 +297,38 @@ export class TableTennisGame {
       this.paddleRig.position.z = THREE.MathUtils.lerp(this.paddleRig.position.z, -0.75, delta * 8);
 
       this.playerPaddleMesh.rotation.z = (orient.gamma || 0) * 0.025;
+    } else {
+      if (this.keysDown && this.keysDown['ArrowLeft']) this.paddleRig.position.x -= delta * 2.8;
+      if (this.keysDown && this.keysDown['ArrowRight']) this.paddleRig.position.x += delta * 2.8;
+      if (this.ballState === 'rally') {
+        this.paddleRig.position.x = THREE.MathUtils.lerp(this.paddleRig.position.x, this.ballPos.x, delta * 5);
+      }
+      this.paddleRig.position.x = THREE.MathUtils.clamp(this.paddleRig.position.x, -0.95, 0.95);
+      this.paddleRig.position.z = THREE.MathUtils.lerp(this.paddleRig.position.z, -0.75, delta * 8);
     }
 
-    // 2. Ball Physics
+    // 2. Ball Physics (Realistic 12.0 m/s^2 gravity for snappy table ping-pong arcs!)
     if (this.ballState === 'in_air_serve' || this.ballState === 'rally') {
-      this.ballVel.y -= 9.8 * delta; // Gravity
+      this.ballVel.y -= 12.0 * delta;
       this.ballPos.addScaledVector(this.ballVel, delta);
       this.ball.position.copy(this.ballPos);
 
       // Check Table Bounce (Table top is y = 0.78, z between -0.83 and -3.57)
       if (
+        this.ballVel.y < 0 &&
         this.ballPos.y <= 0.81 &&
-        this.ballPos.y >= 0.74 &&
+        this.ballPos.y >= 0.72 &&
         this.ballPos.z <= -0.83 &&
         this.ballPos.z >= -3.57 &&
         Math.abs(this.ballPos.x) <= 0.8
       ) {
-        // Table Bounce sound & bounce response!
         this.ballPos.y = 0.81;
-        this.ballVel.y = Math.abs(this.ballVel.y) * 0.82;
+        this.ballVel.y = Math.max(2.6, Math.abs(this.ballVel.y) * 0.85);
         this.soundManager.playTennisHit(0.5);
         this.bounceCount++;
-
-        // If opponent's side (z < -2.2) and lastHit was player: good shot!
       }
 
-      // Check Opponent Return Hit (Opponent stands at z = -3.8)
+      // Check Opponent Return Hit (Opponent stands at z = -3.6)
       if (this.ballState === 'rally' && this.lastHitBy === 'player' && this.ballPos.z <= -3.3) {
         this.executeOpponentReturn();
       }
@@ -347,16 +367,29 @@ export class TableTennisGame {
     this.opponent.playSwing(Math.random() > 0.5, 0.22);
     this.soundManager.playTennisHit(0.9);
 
-    // Ball returns towards player's side
-    const targetX = (Math.random() - 0.5) * 0.9;
-    this.ballVel.set(targetX * 2.2, 2.5, 9.5);
+    // Calibrated return arc: clears net cleanly & bounces on player's side around z = -1.4!
+    const targetX = (Math.random() - 0.5) * 0.8;
+    this.ballPos.y = Math.max(0.95, this.ballPos.y);
+    this.ballVel.set(targetX * 1.4, 1.15, 6.4);
+  }
+
+  resetMatch() {
+    this.playerScore = 0;
+    this.opponentScore = 0;
+    this.isGameOver = false;
+    this.updateHUD();
+    this.resetBallServe();
   }
 
   resolvePointOutcome() {
     this.ballState = 'point_over';
 
     // Did player win or lose point?
-    if (this.lastHitBy === 'player' && this.ballPos.z < -2.2 && this.bounceCount >= 1) {
+    const playerScored =
+      (this.lastHitBy === 'player' && this.ballPos.z < -2.2 && this.bounceCount >= 1) ||
+      (this.lastHitBy === 'opponent' && this.bounceCount === 0);
+
+    if (playerScored) {
       this.playerScore++;
       this.soundManager.playCrowdCheer();
       this.showCelebrationBanner('SAYI SENİN! 🏓', '#2ed573');

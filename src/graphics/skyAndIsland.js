@@ -33,7 +33,7 @@ export class SkyAndIsland {
     this.scene.add(sunLight);
 
     // 3. Ocean / Sea Horizon
-    const oceanGeo = new THREE.PlaneGeometry(300, 300);
+    const oceanGeo = new THREE.PlaneGeometry(2000, 2000);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: 0x1a8cff,
       roughness: 0.1,
@@ -59,6 +59,14 @@ export class SkyAndIsland {
     if (this.islandGroup) this.islandGroup.visible = visible;
   }
 
+  setOceanAndIslandsVisible(oceanVisible, islandsVisible) {
+    if (this.ocean) this.ocean.visible = oceanVisible;
+    if (this.islandGroup) this.islandGroup.visible = islandsVisible;
+    for (const cloud of this.clouds) {
+      cloud.visible = true;
+    }
+  }
+
   createDistantIslands() {
     this.islandGroup = new THREE.Group();
     this.scene.add(this.islandGroup);
@@ -70,9 +78,9 @@ export class SkyAndIsland {
     });
 
     const positions = [
-      { x: -80, z: -100, s: 1.0 },
-      { x: 70, z: -110, s: 1.2 },
-      { x: -10, z: -130, s: 1.5 },
+      { x: -165, z: -210, s: 1.1 },
+      { x: 175, z: -230, s: 1.3 },
+      { x: -200, z: -60, s: 1.0 },
     ];
 
     positions.forEach((p) => {
